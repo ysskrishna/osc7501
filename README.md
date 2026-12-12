@@ -20,6 +20,8 @@ Report terminal program status with OSC 7501.
 - **Optional probe**: ask the terminal whether it supports OSC 7501
 - **Zero dependencies**: the library only uses the Python standard library
 - **TTY gate**: reports are skipped when stderr is a pipe, unless you pass `enabled=True`
+- **tmux and screen passthrough**: reports are wrapped for the multiplexer automatically, so they reach the outer terminal
+- **Command line**: `osc7501 working|blocked|done ...` for shell scripts and agent hooks, no Python needed
 
 ## Why OSC 7501?
 
@@ -75,9 +77,82 @@ print(detect().result)
 
 Call `detect()` before reading input. It can consume keystrokes typed during the wait. On Windows, or when `/dev/tty` cannot be opened, the result is `Detection.UNKNOWN`. Helpers never probe on their own.
 
+## tmux and GNU screen
+
+A multiplexer swallows OSC 7501 unless it is wrapped in a DCS passthrough. Since 1.1.0 the library wraps for you. `passthrough="auto"` is the default: it uses tmux when `$TMUX` is set and GNU screen when `$STY` is set. Outside a multiplexer nothing changes.
+
+```python
+from osc7501 import done
+
+done(msg="Docs built")                      # auto: wraps when $TMUX or $STY is set
+done(msg="Docs built", passthrough="tmux")  # always wrap for tmux
+done(msg="Docs built", passthrough="none")  # never wrap
+```
+
+| `passthrough` | Behavior |
+|---------------|----------|
+| `"auto"` (default) | tmux if `$TMUX` is set, else screen if `$STY` is set, else no wrapping |
+| `"tmux"` | `ESC P tmux ;` + report with every ESC doubled + `ESC \` |
+| `"screen"` | `ESC P` + report + `ESC \`. The OSC ends with BEL inside the DCS, and long reports are split into 512-byte DCS chunks |
+| `"none"` | Write the report as is |
+
+Every helper (`idle`, `working`, `done`, `blocked`, `error`, `clear`) takes `passthrough`, and a `Job` repeats it for each report it writes. `encode()` is unchanged. To wrap a string yourself, use `osc7501.passthrough.wrap(sequence, mode)`.
+
+**tmux must allow passthrough.** tmux 3.3 and later drop it by default. Add this to `~/.tmux.conf`, or run it once in a running server:
+
+```bash
+set -g allow-passthrough on        # in ~/.tmux.conf
+tmux set -g allow-passthrough on   # in a running server
+```
+
+Without it tmux discards the report and nothing shows. The outer terminal must also support OSC 7501. `detect()` talks to `/dev/tty` and is not wrapped, so inside a multiplexer it usually reports `UNKNOWN`.
+
+## Command line and agent hooks
+
+`pip install osc7501` adds an `osc7501` command (also `python -m osc7501`). One command writes one report.
+
+```bash
+osc7501 working --app claude --msg "Thinking"
+osc7501 blocked --app claude --kind permission --msg "Approve rm -rf build?"
+osc7501 done --app claude --msg "Finished"
+osc7501 clear
+osc7501 detect          # exit 0 when the terminal supports OSC 7501
+osc7501 --version
+```
+
+Commands: `idle`, `working`, `done`, `blocked`, `error`, `clear`, `detect`. Options: `--msg`, `--title`, `--app`, `--id` (`clear` takes only `--id`), `--kind` (blocked), `--progress` (working, blocked).
+
+| Flag | Meaning |
+|------|---------|
+| `--passthrough auto\|tmux\|screen\|none` | Wrap for a multiplexer. Default `auto` |
+| `--tty` | Write to `/dev/tty`, even when stdout and stderr are piped |
+| `--stdout` | Write to stdout, even when it is not a terminal |
+| `--strict` | Exit 1 when nothing could be written |
+
+With neither `--tty` nor `--stdout`, the report goes to stderr if it is a terminal, then stdout if it is a terminal, then `/dev/tty`. Hook runners usually pipe stdio, so the `/dev/tty` fallback is what lets a hook reach your terminal. If no terminal can be opened the command still exits 0, so a hook never fails; pass `--strict` to see it. Exit codes: 0 written or nothing to write, 1 `--strict` with no terminal or `detect` not supported, 2 bad input.
+
+### Claude Code hooks
+
+In `~/.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "osc7501 working --app claude --msg Thinking" }] }],
+    "Notification":     [{ "hooks": [{ "type": "command", "command": "osc7501 blocked --app claude --kind permission --msg 'Needs your input'" }] }],
+    "Stop":             [{ "hooks": [{ "type": "command", "command": "osc7501 done --app claude --msg Finished" }] }],
+    "SessionEnd":       [{ "hooks": [{ "type": "command", "command": "osc7501 clear" }] }]
+  }
+}
+```
+
+### Cursor and other agents
+
+Any agent that runs a shell command on an event works the same way. For Cursor, put the same commands in `~/.cursor/hooks.json` on its prompt-submit and stop events (check your Cursor version's hooks docs for the exact event names). For Hermes or any other tool, call `osc7501 working` when it starts a turn, `osc7501 blocked --kind question` when it waits for you, and `osc7501 done` when it ends. Use `--id` per agent session when several share one terminal.
+
 ## Where reports show up
 
-Which terminals show a report is tracked in the [awesome-osc7501 matrix](https://github.com/hyeebeen/awesome-osc7501). This library does not wrap reports for tmux.
+Which terminals show a report is tracked in the [awesome-osc7501 matrix](https://github.com/hyeebeen/awesome-osc7501). Inside tmux or screen the report must also pass through the multiplexer. See the section above.
 
 ## API Reference
 
@@ -92,6 +167,8 @@ Which terminals show a report is tracked in the [awesome-osc7501 matrix](https:/
 | `query() -> str` | The `OSC 7501 ; ? ST` query. |
 | `parse_reply(sequence) -> Support \| None` | Parse one reply. Missing lists mean the five states and three kinds. |
 | `detect(*, timeout=0.2) -> Support` | Probe `/dev/tty`. `Support.supported` is true only for `Detection.SUPPORTED`. |
+| `passthrough` keyword | On every helper and `working()`. `"auto"`, `"tmux"`, `"screen"`, or `"none"`. Default `"auto"`. |
+| `osc7501.passthrough.wrap(sequence, mode="auto") -> str` | Wrap one sequence for tmux or screen. |
 | `State`, `Kind` | `StrEnum` values. Plain strings are accepted too. |
 
 ## Learn More

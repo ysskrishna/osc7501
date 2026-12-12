@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import IO, Any
 
+from osc7501 import passthrough as _passthrough
 from osc7501.encode import Kind, State, encode
 
 _ESC = 0x1B
@@ -33,8 +34,9 @@ def idle(
     id: str | None = None,
     stream: IO[str] | None = None,
     enabled: bool | None = None,
+    passthrough: str | None = None,
 ) -> bool:
-    return _send(State.IDLE, msg=msg, title=title, app=app, id=id, stream=stream, enabled=enabled)
+    return _send(State.IDLE, msg=msg, title=title, app=app, id=id, stream=stream, enabled=enabled, passthrough=passthrough)
 
 
 def done(
@@ -45,8 +47,9 @@ def done(
     id: str | None = None,
     stream: IO[str] | None = None,
     enabled: bool | None = None,
+    passthrough: str | None = None,
 ) -> bool:
-    return _send(State.DONE, msg=msg, title=title, app=app, id=id, stream=stream, enabled=enabled)
+    return _send(State.DONE, msg=msg, title=title, app=app, id=id, stream=stream, enabled=enabled, passthrough=passthrough)
 
 
 def error(
@@ -57,8 +60,9 @@ def error(
     id: str | None = None,
     stream: IO[str] | None = None,
     enabled: bool | None = None,
+    passthrough: str | None = None,
 ) -> bool:
-    return _send(State.ERROR, msg=msg, title=title, app=app, id=id, stream=stream, enabled=enabled)
+    return _send(State.ERROR, msg=msg, title=title, app=app, id=id, stream=stream, enabled=enabled, passthrough=passthrough)
 
 
 def blocked(
@@ -71,6 +75,7 @@ def blocked(
     progress: int | None = None,
     stream: IO[str] | None = None,
     enabled: bool | None = None,
+    passthrough: str | None = None,
 ) -> bool:
     return _send(
         State.BLOCKED,
@@ -82,6 +87,7 @@ def blocked(
         progress=progress,
         stream=stream,
         enabled=enabled,
+        passthrough=passthrough,
     )
 
 
@@ -94,6 +100,7 @@ def working(
     progress: int | None = None,
     stream: IO[str] | None = None,
     enabled: bool | None = None,
+    passthrough: str | None = None,
 ) -> "Job":
     """Write ``working`` immediately and return a handle for later reports."""
     job = Job(
@@ -102,6 +109,7 @@ def working(
         title=title,
         stream=sys.stderr if stream is None else stream,
         enabled=enabled,
+        passthrough=passthrough,
     )
     job.update(msg=msg, progress=progress)
     return job
@@ -112,8 +120,9 @@ def clear(
     id: str | None = None,
     stream: IO[str] | None = None,
     enabled: bool | None = None,
+    passthrough: str | None = None,
 ) -> bool:
-    return _send(State.CLEAR, id=id, stream=stream, enabled=enabled)
+    return _send(State.CLEAR, id=id, stream=stream, enabled=enabled, passthrough=passthrough)
 
 
 class Job:
@@ -127,12 +136,14 @@ class Job:
         title: str | None,
         stream: Any,
         enabled: bool | None,
+        passthrough: str | None = None,
     ) -> None:
         self._app = app
         self._id = id
         self._title = title
         self._stream = stream
         self._enabled = enabled
+        self._passthrough = _passthrough.check(passthrough)
         self._last_state: State | None = None
         self._last_bytes: str | None = None
 
@@ -199,7 +210,7 @@ class Job:
         )
         if sequence == self._last_bytes:
             return False
-        wrote = _write(sequence, self._stream, self._enabled)
+        wrote = _write(sequence, self._stream, self._enabled, self._passthrough)
         # A raised write stops above, so a failed report does not count as sent.
         self._last_state = State(state)
         if wrote:
@@ -218,6 +229,7 @@ def _send(
     progress: int | None = None,
     stream: IO[str] | None = None,
     enabled: bool | None = None,
+    passthrough: str | None = None,
 ) -> bool:
     sequence = encode(
         state,
@@ -228,7 +240,7 @@ def _send(
         kind=kind,
         progress=progress,
     )
-    return _write(sequence, sys.stderr if stream is None else stream, enabled)
+    return _write(sequence, sys.stderr if stream is None else stream, enabled, passthrough)
 
 
 class Detection(Enum):
@@ -459,7 +471,13 @@ class _ReplyReader:
         self.reply = "\x1b]" + text + terminator.decode("ascii")
 
 
-def _write(sequence: str, stream: Any, enabled: bool | None) -> bool:
+def _write(
+    sequence: str,
+    stream: Any,
+    enabled: bool | None,
+    passthrough: str | None = None,
+) -> bool:
+    sequence = _passthrough.wrap(sequence, passthrough)
     if enabled is None:
         isatty = getattr(stream, "isatty", None)
         enabled = bool(isatty()) if isatty is not None else False
