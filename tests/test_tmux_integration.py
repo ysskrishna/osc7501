@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 
@@ -25,7 +26,7 @@ def _run_in_tmux(pane_args: str, *, allow_passthrough: bool = True) -> bytes:
     sock = f"osc7501-{uuid.uuid4().hex[:8]}"
     cmd = f"{sys.executable} -m osc7501 {pane_args}; sleep 1"
     conf = "set -g allow-passthrough on\n" if allow_passthrough else "set -g allow-passthrough off\n"
-    conf_path = f"/tmp/{sock}.conf"
+    conf_path = os.path.join(tempfile.gettempdir(), f"{sock}.conf")
     with open(conf_path, "w") as handle:
         handle.write(conf)
     env = {**os.environ, "PYTHONPATH": _REPO, "TERM": "xterm-256color"}

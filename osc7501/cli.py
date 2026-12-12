@@ -4,9 +4,9 @@ import argparse
 import os
 import sys
 from collections.abc import Sequence
-from importlib import metadata
 from typing import IO
 
+from osc7501 import __version__
 from osc7501 import passthrough as _passthrough
 from osc7501.encode import Kind, State, encode
 from osc7501.terminal import _write, detect
@@ -15,20 +15,13 @@ _STATES = [state.value for state in State]
 _PROGRESS_STATES = ("working", "blocked")
 
 
-def _version() -> str:
-    try:
-        return metadata.version("osc7501")
-    except metadata.PackageNotFoundError:  # pragma: no cover - source tree without metadata
-        return "unknown"
-
-
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="osc7501",
         description="Write one OSC 7501 program status report. Built for agent hooks.",
         epilog="Inside tmux, run: tmux set -g allow-passthrough on",
     )
-    parser.add_argument("--version", action="version", version=f"osc7501 {_version()}")
+    parser.add_argument("--version", action="version", version=f"osc7501 {__version__}")
 
     output = argparse.ArgumentParser(add_help=False)
     output.add_argument(

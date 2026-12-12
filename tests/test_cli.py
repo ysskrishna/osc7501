@@ -1,8 +1,10 @@
 import io
 import sys
+from importlib import metadata
 
 import pytest
 
+import osc7501
 from osc7501 import encode
 from osc7501 import passthrough as pt
 from osc7501.cli import main
@@ -159,7 +161,8 @@ def test_version_exits_0(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(SystemExit) as exc:
         _run(monkeypatch, ["--version"])
     assert exc.value.code == 0
-    assert sys.stdout.getvalue().startswith("osc7501 1.")  # type: ignore[attr-defined]
+    assert sys.stdout.getvalue() == f"osc7501 {osc7501.__version__}\n"  # type: ignore[attr-defined]
+    assert osc7501.__version__ == metadata.version("osc7501")
 
 
 def test_help_lists_every_command(monkeypatch: pytest.MonkeyPatch) -> None:

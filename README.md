@@ -146,9 +146,24 @@ In `~/.claude/settings.json`:
 }
 ```
 
-### Cursor and other agents
+### Cursor hooks
 
-Any agent that runs a shell command on an event works the same way. For Cursor, put the same commands in `~/.cursor/hooks.json` on its prompt-submit and stop events (check your Cursor version's hooks docs for the exact event names). For Hermes or any other tool, call `osc7501 working` when it starts a turn, `osc7501 blocked --kind question` when it waits for you, and `osc7501 done` when it ends. Use `--id` per agent session when several share one terminal.
+In `~/.cursor/hooks.json`:
+
+```json
+{
+  "version": 1,
+  "hooks": {
+    "beforeSubmitPrompt": [{ "command": "osc7501 working --app cursor --msg Thinking" }],
+    "stop":               [{ "command": "osc7501 done --app cursor --msg Finished" }],
+    "sessionEnd":         [{ "command": "osc7501 clear" }]
+  }
+}
+```
+
+### Other agents
+
+Any agent that runs a shell command on an event works the same way: call `osc7501 working` when it starts a turn, `osc7501 blocked --kind question` when it waits for you, and `osc7501 done` when it ends. Use `--id` per agent session when several share one terminal.
 
 ## Where reports show up
 

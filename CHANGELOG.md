@@ -5,12 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.0]
+## [1.1.0] - 2026-12-13
 
 ### Added
 
 - tmux and GNU screen passthrough. Every helper and `working()` take `passthrough="auto" | "tmux" | "screen" | "none"`. The default is `"auto"`: it wraps when `$TMUX` or `$STY` is set and does nothing otherwise
 - `osc7501.passthrough.wrap()` wraps a sequence yourself
+- `osc7501.__version__`
 - `osc7501` command and `python -m osc7501`: `idle`, `working`, `done`, `blocked`, `error`, `clear`, `detect`, with `--passthrough`, `--tty`, `--stdout`, `--strict`, `--version`, for agent hooks
 - README sections for tmux (`set -g allow-passthrough on`) and for Claude Code and Cursor hooks
 
@@ -47,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero runtime dependencies
 - Python 3.11+
 
+[1.1.0]: https://github.com/ysskrishna/osc7501/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/ysskrishna/osc7501/releases/tag/v1.0.2
 [1.0.1]: https://github.com/ysskrishna/osc7501/releases/tag/v1.0.1
 [1.0.0]: https://github.com/ysskrishna/osc7501/releases/tag/v1.0.0

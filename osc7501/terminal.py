@@ -36,7 +36,16 @@ def idle(
     enabled: bool | None = None,
     passthrough: str | None = None,
 ) -> bool:
-    return _send(State.IDLE, msg=msg, title=title, app=app, id=id, stream=stream, enabled=enabled, passthrough=passthrough)
+    return _send(
+        State.IDLE,
+        msg=msg,
+        title=title,
+        app=app,
+        id=id,
+        stream=stream,
+        enabled=enabled,
+        passthrough=passthrough,
+    )
 
 
 def done(
@@ -49,7 +58,16 @@ def done(
     enabled: bool | None = None,
     passthrough: str | None = None,
 ) -> bool:
-    return _send(State.DONE, msg=msg, title=title, app=app, id=id, stream=stream, enabled=enabled, passthrough=passthrough)
+    return _send(
+        State.DONE,
+        msg=msg,
+        title=title,
+        app=app,
+        id=id,
+        stream=stream,
+        enabled=enabled,
+        passthrough=passthrough,
+    )
 
 
 def error(
@@ -62,7 +80,16 @@ def error(
     enabled: bool | None = None,
     passthrough: str | None = None,
 ) -> bool:
-    return _send(State.ERROR, msg=msg, title=title, app=app, id=id, stream=stream, enabled=enabled, passthrough=passthrough)
+    return _send(
+        State.ERROR,
+        msg=msg,
+        title=title,
+        app=app,
+        id=id,
+        stream=stream,
+        enabled=enabled,
+        passthrough=passthrough,
+    )
 
 
 def blocked(
@@ -122,7 +149,13 @@ def clear(
     enabled: bool | None = None,
     passthrough: str | None = None,
 ) -> bool:
-    return _send(State.CLEAR, id=id, stream=stream, enabled=enabled, passthrough=passthrough)
+    return _send(
+        State.CLEAR,
+        id=id,
+        stream=stream,
+        enabled=enabled,
+        passthrough=passthrough,
+    )
 
 
 class Job:

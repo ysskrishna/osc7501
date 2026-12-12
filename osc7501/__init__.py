@@ -1,5 +1,7 @@
 """Report terminal program status with OSC 7501."""
 
+from importlib import metadata as _metadata
+
 from osc7501.encode import Kind, State, encode
 from osc7501.terminal import (
     Detection,
@@ -15,6 +17,11 @@ from osc7501.terminal import (
     query,
     working,
 )
+
+try:
+    __version__ = _metadata.version("osc7501")
+except _metadata.PackageNotFoundError:  # pragma: no cover - source tree without metadata
+    __version__ = "unknown"
 
 __all__ = [
     "Detection",
