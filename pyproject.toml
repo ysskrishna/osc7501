@@ -1,6 +1,6 @@
 [project]
 name = "osc7501"
-version = "1.0.2"
+version = "1.1.0"
 description = "Report terminal program status with OSC 7501."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -28,6 +28,10 @@ keywords = [
   "terminal",
   "status",
   "cli",
+  "tmux",
+  "screen",
+  "passthrough",
+  "hooks",
 ]
 dependencies = []
 
@@ -35,6 +39,9 @@ dependencies = []
 dev = [
   "pytest",
 ]
+
+[project.scripts]
+osc7501 = "osc7501.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/ysskrishna/osc7501"
